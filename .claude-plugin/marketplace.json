@@ -1,5 +1,5 @@
 {
   "name": "orchestra",
-  "owner": { "name": "stefanvelkovski-cc" },
+  "owner": { "name": "velkovskis" },
   "plugins": [{ "name": "orchestra", "source": "./" }]
 }

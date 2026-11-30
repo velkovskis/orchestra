@@ -21,7 +21,7 @@ Issues you prepare with `/orchestra:triage` (labelled `ready-for-agent`, with an
 ## Install
 
 ```
-/plugin marketplace add ~/Desktop/folder/orchestra
+/plugin marketplace add velkovskis/orchestra
 /plugin install orchestra@orchestra
 ```
 
@@ -43,4 +43,4 @@ Run `/setup-orchestra` once per repo. It records the issue tracker, triage label
 
 ## Licences
 
-Several skills in `skills/` are third-party, used under the MIT licence in `THIRD_PARTY_LICENSES/`.
+Orchestra is MIT-licensed (see `LICENSE`). Several skills in `skills/` are third-party, used under the MIT licence in `THIRD_PARTY_LICENSES/`.

@@ -1,5 +1,6 @@
 {
   "name": "orchestra",
   "version": "0.1.0",
+  "license": "MIT",
   "description": "Interview, spec, tickets, then one agent team per ticket: test-first code, Playwright clicks, review, a PR with a call-flow diagram, and a watcher that starts the next ticket on merge."
 }
