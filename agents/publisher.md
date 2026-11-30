@@ -40,7 +40,7 @@ If the repo has a PR template (`.github/pull_request_template.md`, `.github/PULL
 
 Show how control flows through the **functions** this change touches, so a reviewer can follow the code without opening files.
 
-- A `flowchart TD`. The entry point at the top: the route handler, event handler, command, exported function or component a request or user action enters through. Arrows are calls, in the order they happen; label an arrow when the call is conditional or async (`-->|on submit|`).
+- A `flowchart LR`, so it reads left to right without scrolling down the PR. The entry point on the left: the route handler, event handler, command, exported function or component a request or user action enters through. Arrows are calls, in the order they happen; label an arrow when the call is conditional or async (`-->|on submit|`).
 - One `subgraph` per file, titled with the file path: `subgraph f1["src/auth/reset.ts"]`. Nodes are function names with `()`, e.g. `handleLogin()`.
 - Colour each node with these exact lines (solid fills with white text stay readable in GitHub's light and dark themes):
   `classDef new fill:#1f883d,stroke:#116329,stroke-width:2px,color:#fff`
@@ -54,7 +54,7 @@ Show how control flows through the **functions** this change touches, so a revie
 Example:
 
 ```mermaid
-flowchart TD
+flowchart LR
   subgraph f1["src/routes/auth.ts"]
     A["POST /reset → resetHandler()"]
   end
