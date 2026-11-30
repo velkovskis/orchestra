@@ -66,12 +66,13 @@ Run `bash ${CLAUDE_PLUGIN_ROOT}/skills/orchestra/watch-pr.sh <pr-number>` with `
 | `closed` | Stop. Tell the user the PR was closed without merging and ask what to do. |
 | `review <login> <assoc> <id>` | Check access: `gh api repos/{owner}/{repo}/collaborators/<login>/permission --jq .permission`. Only `admin`, `maintain` or `write` count. Otherwise show the user the review and ask before acting. With access: gather the review body (`gh pr view <pr> --json reviews`) and its inline comments (find the review's numeric id via `gh api repos/{owner}/{repo}/pulls/<pr>/reviews` matching `node_id`, then `.../reviews/<id>/comments`). Run steps 2–5 with the comments as findings, then `git push`, then the Publisher with "update", then `gh pr comment <pr>` listing what was addressed. Re-arm the watcher. |
 | `ci-failed <names>` | Get the failure: `gh pr checks <pr>`, then `gh run view <run-id> --log-failed \| tail -200`. Run steps 2–5 with that as the finding, then `git push`. Re-arm the watcher. |
+| `conflict` | The base branch moved and the PR no longer merges cleanly. `git fetch origin`, then run steps 2–5, telling the Developer to update from `origin/<base_branch>`. Then `git push` and re-arm the watcher. |
 
 ## Next ticket
 
-`gh issue list --state open --label ready-for-agent --json number,title,body --limit 200`, then keep only issues that:
+`gh issue list --state open --label ready-for-agent --json number,title,body,comments --limit 200`, then keep only issues that:
 
-- have an `## Acceptance criteria` section (tickets do; specs don't),
+- have an `## Acceptance criteria` section in the body (tickets from `to-tickets`) or a comment containing `## Agent Brief` (issues prepared by `triage`). Specs have neither,
 - have no open blockers: neither `gh api repos/{owner}/{repo}/issues/<n> --jq .issue_dependencies_summary.blocked_by` above 0, nor an open issue listed under `## Blocked by`,
 - have no branch yet: `git ls-remote --heads origin "<n>-*"` is empty.
 

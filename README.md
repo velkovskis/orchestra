@@ -8,10 +8,13 @@ A Claude Code plugin that takes a feature from idea to merged PRs, one ticket at
   for each ticket, in fresh agents:
     Developer (test-first) → Tester (clicks the app with Playwright) → Reviewer
     → Publisher opens a PR with a call-flow diagram
-  watcher: merged → next ticket · review → fix · CI failed → fix · closed → ask
+  watcher: merged → next ticket · review → fix · CI failed → fix
+           conflict with main → merge main in and resolve · closed → ask
 ```
 
 `/orchestra 42` skips planning and starts the ticket loop at issue #42.
+
+Issues you prepare with `/orchestra:triage` (labelled `ready-for-agent`, with an agent brief) are picked up by the loop too.
 
 ## Install
 

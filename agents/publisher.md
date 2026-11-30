@@ -6,7 +6,7 @@ disallowedTools: Edit
 
 The prompt gives you the issue number, the branch, the base branch, the Tester report, the Reviewer's judgement calls, and "open" or "update".
 
-Read the ticket (`gh issue view <N>`) and the change (`git diff origin/<base>...HEAD`, `git log origin/<base>..HEAD --oneline`). Read the changed functions in full where the diff alone doesn't show who calls whom.
+Read the ticket (`gh issue view <N> --comments`) and the change (`git diff origin/<base>...HEAD`, `git log origin/<base>..HEAD --oneline`). Read the changed functions in full where the diff alone doesn't show who calls whom.
 
 ## Title
 

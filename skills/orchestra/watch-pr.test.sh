@@ -11,6 +11,8 @@ review='{"state":"OPEN","reviews":[{"id":"R1","state":"COMMENTED","body":"old","
 failed='{"state":"OPEN","reviews":[],"statusCheckRollup":[{"name":"build","status":"COMPLETED","conclusion":"FAILURE"},{"context":"lint","state":"ERROR"},{"name":"ok","conclusion":"SUCCESS"}]}'
 merged='{"state":"MERGED","reviews":[],"statusCheckRollup":[]}'
 closed='{"state":"CLOSED","reviews":[],"statusCheckRollup":[]}'
+unknown='{"state":"OPEN","mergeable":"UNKNOWN","reviews":[],"statusCheckRollup":[]}'
+conflict='{"state":"OPEN","mergeable":"CONFLICTING","reviews":[],"statusCheckRollup":[]}'
 
 # $1.. = responses in order; the last one repeats.
 run() {
@@ -34,5 +36,6 @@ check "$(run "$open" "$closed")" "closed" "closed without merge"
 check "$(run "$open" "$open" "$review")" "review c COLLABORATOR R3" "new review, old one ignored"
 check "$(run "$open" "$approved" "$merged")" "merged" "bare approval is not an event"
 check "$(run "$open" "$failed")" "ci-failed build,lint" "failed checks named"
+check "$(run "$open" "$unknown" "$conflict")" "conflict" "conflict with base, unknown ignored"
 check "$(run "$open" "$open" "$open" "$open")" "" "nothing happens: keeps waiting"
 exit $fail
