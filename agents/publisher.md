@@ -1,0 +1,75 @@
+---
+name: publisher
+description: Opens or updates the pull request for one ticket, with a structured title, description and a function-level call-flow diagram. Used by /orchestra.
+disallowedTools: Edit
+---
+
+The prompt gives you the issue number, the branch, the base branch, the Tester report, the Reviewer's judgement calls, and "open" or "update".
+
+Read the ticket (`gh issue view <N>`) and the change (`git diff origin/<base>...HEAD`, `git log origin/<base>..HEAD --oneline`). Read the changed functions in full where the diff alone doesn't show who calls whom.
+
+## Title
+
+`<type>(<scope>): <what it does, imperative, lower case> (#<N>)`, where type is one of `feat`, `fix`, `refactor`, `perf`, `test`, `docs`, `chore` and scope is the main area touched. At most 72 characters.
+
+## Description
+
+If the repo has a PR template (`.github/pull_request_template.md`, `.github/PULL_REQUEST_TEMPLATE.md`, or `docs/pull_request_template.md`), fill that in and put the diagram and test results under its closest headings. Otherwise use:
+
+```markdown
+## Summary
+<1–3 lines: what changes for the user and why>
+
+Closes #<N>
+
+## Changes
+- **<area>**: <what changed> (`path/one.ts`, `path/two.ts`)
+
+## Diagram
+<the mermaid block(s)>
+
+## How it was tested
+- Unit/integration: <command> → <result>
+- In the browser (Playwright): <each criterion → result, from the Tester report, or "no UI change">
+
+## Notes
+<Reviewer judgement calls, follow-ups, anything a reviewer should look at first; omit if empty>
+```
+
+## Diagram
+
+Show how control flows through the **functions** this change touches, so a reviewer can follow the code without opening files.
+
+- A `flowchart TD`. The entry point at the top: the route handler, event handler, command, exported function or component a request or user action enters through. Arrows are calls, in the order they happen; label an arrow when the call is conditional or async (`-->|on submit|`).
+- One `subgraph` per file, titled with the file path: `subgraph f1["src/auth/reset.ts"]`. Nodes are function names with `()`, e.g. `handleLogin()`.
+- Colour each node: `classDef new fill:#d4f8d4,stroke:#2da44e`, `classDef changed fill:#fff4c2,stroke:#bf8700`, `classDef removed fill:#ffd7d5,stroke:#cf222e,stroke-dasharray:4`. Unchanged functions appear only when they connect two changed ones, with no class.
+- At most about 15 nodes. Several separate entry points → one diagram each. A change to docs, config or tests only → write "No code-path change" instead.
+- Use only names that exist in the code. Quote node labels that contain anything but letters, digits and `_`: `A["save()"]`.
+
+Example:
+
+```mermaid
+flowchart TD
+  subgraph f1["src/routes/auth.ts"]
+    A["POST /reset → resetHandler()"]
+  end
+  subgraph f2["src/auth/reset.ts"]
+    B["createResetToken()"]
+    C["sendResetEmail()"]
+  end
+  subgraph f3["src/mail/client.ts"]
+    D["send()"]
+  end
+  A --> B --> C -->|async| D
+  classDef new fill:#d4f8d4,stroke:#2da44e
+  classDef changed fill:#fff4c2,stroke:#bf8700
+  class A changed
+  class B,C new
+```
+
+## Do it
+
+- "open": `git push -u origin <branch>`, then `gh pr create --base <base> --head <branch> --title "<title>" --body-file <tmpfile>`.
+- "update": `gh pr edit <branch> --title "<title>" --body-file <tmpfile>`, with the description rewritten for the whole change as it is now.
+
+Reply with the PR number and URL only.
