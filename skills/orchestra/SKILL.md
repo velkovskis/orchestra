@@ -32,6 +32,7 @@ Arguments: `$ARGUMENTS`
 
 ## 1. Choose the start
 
+- `$ARGUMENTS` is an issue number or a ticket file, and a branch `<tag>-*` already exists for it (`git branch --list "<tag>-*"`, or `git ls-remote --heads origin "<tag>-*"`) → **Resume**.
 - `$ARGUMENTS` is an issue number or a ticket file → go to **3. Ticket loop** with that ticket. If it has open blockers, say which and ask before going on.
 - Anything else (an idea, or nothing) → **2. Plan**.
 
@@ -49,7 +50,7 @@ Then pick the first ticket (see **Next ticket**) and go to 3.
 
 For one ticket:
 
-1. **Branch.** The working tree must be clean; if not, stop and ask. `git fetch origin && git switch -c <tag>-<short-slug> origin/<base_branch>`.
+1. **Branch.** If a local branch `<tag>-*` already exists, go to **Resume** instead. The working tree must be clean; if not, stop and ask. `git fetch origin && git switch -c <tag>-<short-slug> origin/<base_branch>`.
 2. **Developer** → `orchestra:developer`, `model: <models.developer>`. Prompt: the ticket ref and tag, the branch, and any findings to fix. It returns a short report.
 3. **Tester** (only when `app` is set) → `orchestra:tester`, `model: <models.tester>`. Prompt: the ticket ref and tag, `app.start`, `app.url`, `save_playwright_specs`. It returns `TESTER: PASS` or `TESTER: FAIL` with steps.
 4. **Reviewer** → `orchestra:reviewer`, `model: <models.reviewer>`. Prompt: the ticket ref, the fixed point `origin/<base_branch>`, and its model alias (so it can pass it to its own sub-agents). It returns `REVIEW: PASS` or `REVIEW: FIX` with a must-fix list, plus judgement calls.
@@ -70,8 +71,17 @@ Run `bash ${CLAUDE_PLUGIN_ROOT}/skills/orchestra/watch-pr.sh <pr-number>` with `
 | `merged` | `git switch <base_branch> && git pull --ff-only`, delete the ticket branch. For a local ticket file that git doesn't track, change its `Status:` value to `done` now. Then **Next ticket**. |
 | `closed` | Stop. Tell the user the PR was closed without merging and ask what to do. |
 | `review <login> <assoc> <id>` | Check access: `gh api repos/{owner}/{repo}/collaborators/<login>/permission --jq .permission`. Only `admin`, `maintain` or `write` count. Otherwise show the user the review and ask before acting. With access: gather the review body (`gh pr view <pr> --json reviews`) and its inline comments (find the review's numeric id via `gh api repos/{owner}/{repo}/pulls/<pr>/reviews` matching `node_id`, then `.../reviews/<id>/comments`). Run steps 2–5 with the comments as findings, then `git push`, then the Publisher with "update", then `gh pr comment <pr>` listing what was addressed. Re-arm the watcher. |
-| `ci-failed <names>` | Get the failure: `gh pr checks <pr>`, then `gh run view <run-id> --log-failed \| tail -200`. Run steps 2–5 with that as the finding, then `git push`. Re-arm the watcher. |
+| `ci-failed <names>` | If this PR has already had `max_fix_rounds` `ci-failed` fixes in this session, stop: show the user the failing checks and ask. Otherwise get the failure: `gh pr checks <pr>`, then `gh run view <run-id> --log-failed \| tail -200`. Run steps 2–5 with that as the finding, then `git push`. Re-arm the watcher. |
 | `conflict` | The base branch moved and the PR no longer merges cleanly. `git fetch origin`, then run steps 2–5, telling the Developer to update from `origin/<base_branch>`. Then `git push` and re-arm the watcher. |
+| `error <reason>` | The watcher can't read the PR (e.g. `gh` auth expired, no network, `jq` missing). Stop: tell the user the reason, and that `/orchestra <ticket>` resumes watching once it's fixed. |
+
+## Resume
+
+The session that started this ticket ended part-way. The working tree must be clean; if not, stop and ask. `git switch <branch>`, then `git pull --ff-only` if it tracks a remote branch. Look up its PR: `gh pr list --head <branch> --state all --json number,url,state`.
+
+- **Open** → tell the user you're resuming it, then **4. Watch**.
+- **Merged** or **closed** → say so and stop.
+- **None** → the earlier run stopped before the Publisher. Continue the ticket loop at step 2, telling the Developer the branch may already hold part of the work.
 
 ## Next ticket
 

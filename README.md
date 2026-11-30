@@ -39,7 +39,7 @@ Run `/setup-orchestra` once per repo. It records the issue tracker, triage label
 
 ## The watcher
 
-`skills/orchestra/watch-pr.sh` polls the PR with `gh` every 60 seconds in the background, so it uses no tokens while waiting. It runs only while the Claude Code session is open. Reviews are acted on automatically only from people with write access to the repo. Test it with `bash skills/orchestra/watch-pr.test.sh`.
+`skills/orchestra/watch-pr.sh` polls the PR with `gh` every 60 seconds in the background, so it uses no tokens while waiting. It runs only while the Claude Code session is open; after closing it, `/orchestra <ticket>` picks the open PR back up and watches it again. If `gh` keeps failing (expired auth, no network) it stops and says why instead of waiting forever. Reviews are acted on automatically only from people with write access to the repo. Test it with `bash skills/orchestra/watch-pr.test.sh`.
 
 ## Licences
 
