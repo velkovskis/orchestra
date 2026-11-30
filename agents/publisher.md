@@ -42,7 +42,12 @@ Show how control flows through the **functions** this change touches, so a revie
 
 - A `flowchart TD`. The entry point at the top: the route handler, event handler, command, exported function or component a request or user action enters through. Arrows are calls, in the order they happen; label an arrow when the call is conditional or async (`-->|on submit|`).
 - One `subgraph` per file, titled with the file path: `subgraph f1["src/auth/reset.ts"]`. Nodes are function names with `()`, e.g. `handleLogin()`.
-- Colour each node: `classDef new fill:#d4f8d4,stroke:#2da44e`, `classDef changed fill:#fff4c2,stroke:#bf8700`, `classDef removed fill:#ffd7d5,stroke:#cf222e,stroke-dasharray:4`. Unchanged functions appear only when they connect two changed ones, with no class.
+- Colour each node with these exact lines (solid fills with white text stay readable in GitHub's light and dark themes):
+  `classDef new fill:#1f883d,stroke:#116329,stroke-width:2px,color:#fff`
+  `classDef changed fill:#bf8700,stroke:#7d4e00,stroke-width:2px,color:#fff`
+  `classDef removed fill:#cf222e,stroke:#82071e,stroke-width:2px,color:#fff,stroke-dasharray:5 3`
+  Unchanged functions appear only when they connect two changed ones, with no class.
+- Give each file subgraph a quiet frame so the coloured nodes stand out: `style f1 fill:transparent,stroke:#8c959f`.
 - At most about 15 nodes. Several separate entry points → one diagram each. A change to docs, config or tests only → write "No code-path change" instead.
 - Use only names that exist in the code. Quote node labels that contain anything but letters, digits and `_`: `A["save()"]`.
 
@@ -61,10 +66,13 @@ flowchart TD
     D["send()"]
   end
   A --> B --> C -->|async| D
-  classDef new fill:#d4f8d4,stroke:#2da44e
-  classDef changed fill:#fff4c2,stroke:#bf8700
+  classDef new fill:#1f883d,stroke:#116329,stroke-width:2px,color:#fff
+  classDef changed fill:#bf8700,stroke:#7d4e00,stroke-width:2px,color:#fff
   class A changed
   class B,C new
+  style f1 fill:transparent,stroke:#8c959f
+  style f2 fill:transparent,stroke:#8c959f
+  style f3 fill:transparent,stroke:#8c959f
 ```
 
 ## Do it
