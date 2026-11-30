@@ -22,7 +22,9 @@ run() {
 n=\$(cat "$tmp/n"); echo \$((n+1)) > "$tmp/n"
 total=\$(wc -l < "$tmp/responses")
 line=\$(( n+1 > total ? total : n+1 ))
-sed -n "\${line}p" "$tmp/responses"
+r=\$(sed -n "\${line}p" "$tmp/responses")
+if [ "\$r" = FAIL ]; then echo "HTTP 401: Bad credentials" >&2; exit 1; fi
+echo "\$r"
 EOF
   chmod +x "$tmp/gh"
   PATH="$tmp:$PATH" perl -e 'alarm 3; exec @ARGV' bash "$here/watch-pr.sh" 7 0
@@ -38,4 +40,7 @@ check "$(run "$open" "$approved" "$merged")" "merged" "bare approval is not an e
 check "$(run "$open" "$failed")" "ci-failed build,lint" "failed checks named"
 check "$(run "$open" "$unknown" "$conflict")" "conflict" "conflict with base, unknown ignored"
 check "$(run "$open" "$open" "$open" "$open")" "" "nothing happens: keeps waiting"
+check "$(run "$open" FAIL FAIL "$merged")" "merged" "gh blip is ridden out"
+check "$(run FAIL FAIL "$open" "$merged")" "merged" "gh blip on first fetch is ridden out"
+check "$(run "$open" FAIL)" "error HTTP 401: Bad credentials" "lasting gh failure is reported"
 exit $fail
