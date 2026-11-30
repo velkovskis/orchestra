@@ -37,16 +37,14 @@ Lead each section with the recommended answer so the user can accept it in a wor
 
 **Section A: Issue tracker.**
 
-> Explainer: The "issue tracker" is where issues live for this repo. Skills like `to-tickets`, `triage`, and `to-spec` read from and write to it. They need to know whether to call `gh issue create`, write a markdown file under `.scratch/`, or follow some other workflow you describe. Pick the place you actually track work for this repo.
+> Explainer: The "issue tracker" is where issues live for this repo. Skills like `to-tickets`, `triage`, and `to-spec` read from and write to it. They need to know whether to call `gh issue create` or write a markdown file under `.scratch/`. Pick the place you actually track work for this repo.
 
-Default posture: these skills were designed for GitHub. If a `git remote` points at GitHub, propose that. If a `git remote` points at GitLab (`gitlab.com` or a self-hosted host), propose GitLab. Otherwise (or if the user prefers), offer:
+Default posture: these skills were designed for GitHub. If a `git remote` points at GitHub, propose that. Otherwise (or if the user prefers), offer:
 
 - **GitHub**: issues live in the repo's GitHub Issues (uses the `gh` CLI)
-- **GitLab**: issues live in the repo's GitLab Issues (uses the [`glab`](https://gitlab.com/gitlab-org/cli) CLI)
 - **Local markdown**: issues live as files under `.scratch/<feature>/` in this repo (good for solo projects or repos without a remote)
-- **Other** (Jira, Linear, etc.): ask the user to describe the workflow in one paragraph; the skill will record it as freeform prose
 
-Record the choice in `docs/agents/issue-tracker.md`. The GitHub and GitLab templates carry a "PRs as a request surface" flag, defaulted **off**. Leave it off and don't raise it: a user who wants external PRs in the triage queue can flip the flag in the file later.
+Record the choice in `docs/agents/issue-tracker.md`. The GitHub template carries a "PRs as a request surface" flag, defaulted **off**. Leave it off and don't raise it: a user who wants external PRs in the triage queue can flip the flag in the file later.
 
 **Section B: Triage label vocabulary.** Skip this section entirely if the `triage` skill isn't installed (exploration told you), since an uninstalled skill needs no labels.
 
@@ -104,12 +102,9 @@ Include the `### Triage labels` sub-block, and write `docs/agents/triage-labels.
 Then write the docs files using the seed templates in this skill folder as a starting point:
 
 - [issue-tracker-github.md](./issue-tracker-github.md): GitHub issue tracker
-- [issue-tracker-gitlab.md](./issue-tracker-gitlab.md): GitLab issue tracker
 - [issue-tracker-local.md](./issue-tracker-local.md): local-markdown issue tracker
 - [triage-labels.md](./triage-labels.md): label mapping (only if `triage` is installed)
 - [domain.md](./domain.md): domain doc consumer rules + layout
-
-For "other" issue trackers, write `docs/agents/issue-tracker.md` from scratch using the user's description.
 
 ### 5. Done
 
@@ -119,7 +114,7 @@ Tell the user the setup is complete and which engineering skills will now read f
 
 Run this after step 4 and before telling the user setup is done. It writes `workflow.config.yaml` at the repo root, which `/orchestra` reads.
 
-1. **Tracker check.** `/orchestra` needs GitHub Issues and an authenticated `gh` (`gh auth status`). If Section A chose anything else, say that `/orchestra` won't work with it and offer to switch to GitHub. Make sure the `ready-for-agent` label (or its mapped string) exists: `gh label create <label> --color 0E8A16 --force`.
+1. **GitHub check.** `/orchestra` ends every ticket as a pull request, so the code must be on GitHub with `gh` signed in (`gh auth status`, then `gh repo view`). Either tracker works. If there's no GitHub remote, say that `/orchestra` won't run until there is one (the other skills still work). If Section A chose GitHub, make sure the `ready-for-agent` label (or its mapped string) exists: `gh label create <label> --color 0E8A16 --force`.
 2. **Propose values**, then let the user accept them in a word or change any:
    - `models`: `developer: opus`, `tester: sonnet`, `reviewer: opus`, `publisher: sonnet`. Only `opus`, `sonnet`, `haiku` or `fable` are allowed.
    - `app`: the command that starts the app for a browser test, and the URL it serves. Guess from `package.json` scripts (`dev`, then `start`), the framework's default port, and any port in the script or a `.env*` file. If this repo has no UI to click, leave `app` out and the Tester step is skipped.

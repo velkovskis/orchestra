@@ -4,7 +4,7 @@ A Claude Code plugin that takes a feature from idea to merged PRs, one ticket at
 
 ```
 /orchestra add password reset
-  interview → spec (GitHub issue) → tickets (GitHub issues, you approve the split)
+  interview → spec → tickets (GitHub issues or local files; you approve the split)
   for each ticket, in fresh agents:
     Developer (test-first) → Tester (clicks the app with Playwright) → Reviewer
     → Publisher opens a PR with a call-flow diagram
@@ -12,7 +12,9 @@ A Claude Code plugin that takes a feature from idea to merged PRs, one ticket at
            conflict with main → merge main in and resolve · closed → ask
 ```
 
-`/orchestra 42` skips planning and starts the ticket loop at issue #42.
+`/orchestra 42` skips planning and starts the ticket loop at issue #42 (or pass a ticket file, e.g. `/orchestra .scratch/password-reset/issues/03-reset-email.md`).
+
+Tickets can live in GitHub Issues or as local markdown files under `.scratch/`; you choose in setup. Either way the code must be on GitHub, because every ticket ends as a pull request.
 
 Issues you prepare with `/orchestra:triage` (labelled `ready-for-agent`, with an agent brief) are picked up by the loop too.
 
@@ -27,24 +29,7 @@ Needs `gh` (authenticated), `jq` and Node (for the bundled Playwright MCP server
 
 ## Set up a repo
 
-Run `/setup-orchestra` once per repo. It records the issue tracker, triage labels and domain-doc layout under `docs/agents/`, and writes `workflow.config.yaml`:
-
-```yaml
-models:            # opus | sonnet | haiku | fable
-  developer: opus
-  tester: sonnet
-  reviewer: opus
-  publisher: sonnet
-app:               # remove if there's no UI to click
-  start: "npm run dev"
-  url: "http://localhost:3000"
-base_branch: main
-watcher: true
-max_fix_rounds: 2
-save_playwright_specs: false
-```
-
-Change an agent's model by editing `models`.
+Run `/setup-orchestra` once per repo. It records the issue tracker, triage labels and domain-doc layout under `docs/agents/`, and writes `workflow.config.yaml` at the repo root: each agent's model, how to start the app for Playwright, the base branch, and the watcher and fix-round settings. Every key is commented in the file. Change an agent's model by editing `models`.
 
 ## Pull requests
 

@@ -4,13 +4,13 @@ description: Opens or updates the pull request for one ticket, with a structured
 disallowedTools: Edit
 ---
 
-The prompt gives you the issue number, the branch, the base branch, the Tester report, the Reviewer's judgement calls, and "open" or "update".
+The prompt gives you the ticket ref and tag, the branch, the base branch, the Tester report, the Reviewer's judgement calls, and "open" or "update".
 
-Read the ticket (`gh issue view <N> --comments`) and the change (`git diff origin/<base>...HEAD`, `git log origin/<base>..HEAD --oneline`). Read the changed functions in full where the diff alone doesn't show who calls whom.
+Read the ticket the way `docs/agents/issue-tracker.md` says (GitHub: `gh issue view <n> --comments`; local: the file, including its `## Comments`), and the change (`git diff origin/<base>...HEAD`, `git log origin/<base>..HEAD --oneline`). Read the changed functions in full where the diff alone doesn't show who calls whom.
 
 ## Title
 
-`<type>(<scope>): <what it does, imperative, lower case> (#<N>)`, where type is one of `feat`, `fix`, `refactor`, `perf`, `test`, `docs`, `chore` and scope is the main area touched. At most 72 characters.
+`<type>(<scope>): <what it does, imperative, lower case> <suffix>`, where suffix is `(#<n>)` for a GitHub ticket, `(<tag>)` for a local one, and type is one of `feat`, `fix`, `refactor`, `perf`, `test`, `docs`, `chore` and scope is the main area touched. At most 72 characters.
 
 ## Description
 
@@ -20,7 +20,7 @@ If the repo has a PR template (`.github/pull_request_template.md`, `.github/PULL
 ## Summary
 <1–3 lines: what changes for the user and why>
 
-Closes #<N>
+<Closes #<n> for a GitHub ticket; Ticket: `<ref>` for a local one>
 
 ## Changes
 - **<area>**: <what changed> (`path/one.ts`, `path/two.ts`)
