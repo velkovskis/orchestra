@@ -117,7 +117,7 @@ Run this after step 4 and before telling the user setup is done. It writes `work
 1. **GitHub check.** `/orchestra` ends every ticket as a pull request, so the code must be on GitHub with `gh` signed in (`gh auth status`, then `gh repo view`). Either tracker works. If there's no GitHub remote, say that `/orchestra` won't run until there is one (the other skills still work). If Section A chose GitHub, make sure the `ready-for-agent` label (or its mapped string) exists: `gh label create <label> --color 0E8A16 --force`.
 2. **Propose values**, then let the user accept them in a word or change any:
    - `models`: `developer: opus`, `tester: sonnet`, `reviewer: opus`, `publisher: sonnet`. Only `opus`, `sonnet`, `haiku` or `fable` are allowed.
-   - `app`: the command that starts the app for a browser test, and the URL it serves. Guess from `package.json` scripts (`dev`, then `start`), the framework's default port, and any port in the script or a `.env*` file. If this repo has no UI to click, leave `app` out and the Tester step is skipped.
+   - `app`: the command that starts the app for a browser test, and the URL it serves. Guess from `package.json` scripts (`dev`, then `start`). Write `{port}` where the port goes in both, so the Tester can start the app on a free port and never test a dev server the user is running: `PORT={port} npm run dev` for frameworks that read `PORT` (Next.js, Express, Create React App, Remix), `npm run dev -- --port {port}` for Vite, or the framework's own port flag. If you can't find a way to set the port, use the default port with no `{port}`; the Tester then refuses to run while something else serves that URL. If this repo has no UI to click, leave `app` out and the Tester step is skipped.
    - `base_branch`: from `git symbolic-ref refs/remotes/origin/HEAD`, else `main`.
    - `watcher: true`, `max_fix_rounds: 2`, `save_playwright_specs: false`.
 3. **Write** `workflow.config.yaml`, with a short comment on each key:
@@ -130,8 +130,8 @@ models:            # opus | sonnet | haiku | fable
   reviewer: opus
   publisher: sonnet
 app:               # remove this block if there's no UI to click
-  start: "npm run dev"
-  url: "http://localhost:3000"
+  start: "PORT={port} npm run dev"   # {port}: the Tester picks a free port, so it never tests a server you have running
+  url: "http://localhost:{port}"
 base_branch: main
 watcher: true      # after a PR opens, watch it: merged → next ticket, review/CI failure → fix
 max_fix_rounds: 2  # failed test/review rounds before stopping to ask
