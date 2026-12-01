@@ -31,6 +31,10 @@ Needs `gh` (authenticated), `jq` and Node (for the bundled Playwright MCP server
 
 Run `/setup-orchestra` once per repo. It records the issue tracker, triage labels and domain-doc layout under `docs/agents/`, and writes `workflow.config.yaml` at the repo root: each agent's model, how to start the app for Playwright, the base branch, and the watcher and fix-round settings. Every key is commented in the file. Change an agent's model by editing `models`.
 
+## Worktrees
+
+Each `/orchestra` run works in its own git worktree under `.claude/worktrees/`, starting from `origin/<base_branch>`, so your own checkout is left alone and two runs (two features) can go side by side, each in its own Claude Code session. Config and local tickets that git doesn't track are symlinked in from your checkout. The worktree is removed when the run's last ticket is done. Two runs that both set `app` will fight over its port.
+
 ## Pull requests
 
 - Title: `feat(auth): add password reset (#42)`
@@ -39,7 +43,7 @@ Run `/setup-orchestra` once per repo. It records the issue tracker, triage label
 
 ## The watcher
 
-`skills/orchestra/watch-pr.sh` polls the PR with `gh` every 60 seconds in the background, so it uses no tokens while waiting. It runs only while the Claude Code session is open. If the session stops (closed, or you hit the usage limit), run `/orchestra <ticket>` once you can: it asks what to do with any half-finished edits, pushes a fix that was committed but not pushed, and watches the PR again. Reviews it has handled are recorded under `.git/orchestra/`, so a review left while the session was down is still picked up. The CI-fix count is kept there too, so a restart doesn't reset it. If `gh` keeps failing (expired auth, no network) it stops and says why instead of waiting forever. Reviews are acted on automatically only from people with write access to the repo. Test it with `bash skills/orchestra/watch-pr.test.sh`.
+`skills/orchestra/watch-pr.sh` polls the PR with `gh` every 60 seconds in the background, so it uses no tokens while waiting. It runs only while the Claude Code session is open. If the session stops (closed, or you hit the usage limit), run `/orchestra <ticket>` once you can: it goes back into the ticket's worktree, asks what to do with any half-finished edits, pushes a fix that was committed but not pushed, and watches the PR again. Reviews it has handled are recorded under `.git/orchestra/`, so a review left while the session was down is still picked up. The CI-fix count is kept there too, so a restart doesn't reset it. If `gh` keeps failing (expired auth, no network) it stops and says why instead of waiting forever. Reviews are acted on automatically only from people with write access to the repo. Test it with `bash skills/orchestra/watch-pr.test.sh`.
 
 ## Licences
 
