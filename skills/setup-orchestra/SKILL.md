@@ -120,6 +120,7 @@ Run this after step 4 and before telling the user setup is done. It writes `work
    - `app`: the command that starts the app for a browser test, and the URL it serves. Guess from `package.json` scripts (`dev`, then `start`). Write `{port}` where the port goes in both, so the Tester can start the app on a free port and never test a dev server the user is running: `PORT={port} npm run dev` for frameworks that read `PORT` (Next.js, Express, Create React App, Remix), `npm run dev -- --port {port}` for Vite, or the framework's own port flag. If you can't find a way to set the port, use the default port with no `{port}`; the Tester then refuses to run while something else serves that URL. If this repo has no UI to click, leave `app` out and the Tester step is skipped.
    - `base_branch`: from `git symbolic-ref refs/remotes/origin/HEAD`, else `main`.
    - `watcher: true`, `max_fix_rounds: 2`, `save_playwright_specs: false`.
+   - `worktree_links`: files git doesn't track that the app or tests need, which a fresh worktree won't have. List them with `git ls-files --others --ignored --exclude-standard` and propose env and secret files (`.env`, `.env.local`, `config/master.key` and the like), never dependency or build folders. Empty if there are none.
 3. **Write** `workflow.config.yaml`, with a short comment on each key:
 
 ```yaml
@@ -136,4 +137,6 @@ base_branch: main
 watcher: true      # after a PR opens, watch it: merged → next ticket, review/CI failure → fix
 max_fix_rounds: 2  # failed test/review rounds before stopping to ask
 save_playwright_specs: false  # also commit a Playwright spec per ticket
+worktree_links:    # untracked files each run's worktree needs, linked in from this checkout
+  - .env
 ```
