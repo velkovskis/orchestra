@@ -25,6 +25,7 @@ Arguments: `$ARGUMENTS`
    base_branch: main
    max_fix_rounds: 2
    save_playwright_specs: false
+   worktree_links: []   # untracked files (e.g. .env) to link into the run's worktree
    ```
 
    Model values must be `opus`, `sonnet`, `haiku` or `fable`. Stop and say so if one isn't.
@@ -54,7 +55,7 @@ Each run works in its own git worktree, so the user's checkout stays theirs and 
 - Otherwise, with `<main>` the absolute path of the current checkout (`git rev-parse --show-toplevel`) and `<name>` = `orchestra-<feature slug or ticket tag>` (add `-2`, `-3`… if taken):
   1. `git fetch origin && git worktree add --detach .claude/worktrees/<name> origin/<base_branch>`.
   2. Add `/.claude/worktrees/` to `$(git rev-parse --git-common-dir)/info/exclude` if it isn't there.
-  3. For each of `workflow.config.yaml`, `docs/agents` and `.scratch` that exists in `<main>` but isn't in the new worktree (git doesn't track it), symlink it: `ln -s <main>/<path> .claude/worktrees/<name>/<path>` (create `docs/` first if needed), and add `/<path>` to the same `info/exclude`, so nobody commits the link. Ticket files and status changes then stay shared with `<main>`.
+  3. For each of `workflow.config.yaml`, `docs/agents`, `.scratch` and every path in `worktree_links` that exists in `<main>` but isn't in the new worktree (git doesn't track it), symlink it: `ln -s <main>/<path> .claude/worktrees/<name>/<path>` (create its parent folder first if needed), and add `/<path>` to the same `info/exclude`, so nobody commits the link. A `worktree_links` path missing from `<main>` is a mistake in the config: say which and stop. Ticket files and status changes then stay shared with `<main>`.
   4. Switch the session into it with the `EnterWorktree` tool, `path: .claude/worktrees/<name>`. Every agent and the watcher run there from now on.
 
 The worktree has no installed dependencies yet; the Developer installs them on its first ticket. Remove the worktree only when the run ends with every ticket done (see **Next ticket**). When you stop to ask the user, leave it: **Resume** needs it.

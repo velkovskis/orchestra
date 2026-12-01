@@ -33,7 +33,7 @@ Run `/setup-orchestra` once per repo. It records the issue tracker, triage label
 
 ## Worktrees
 
-Each `/orchestra` run works in its own git worktree under `.claude/worktrees/`, starting from `origin/<base_branch>`, so your own checkout is left alone and two runs (two features) can go side by side, each in its own Claude Code session. Config and local tickets that git doesn't track are symlinked in from your checkout. The worktree is removed when the run's last ticket is done. Two runs that both set `app` will fight over its port.
+Each `/orchestra` run works in its own git worktree under `.claude/worktrees/`, starting from `origin/<base_branch>`, so your own checkout is left alone and two runs (two features) can go side by side, each in its own Claude Code session. Config and local tickets that git doesn't track are symlinked in from your checkout, along with any files listed under `worktree_links` in `workflow.config.yaml` (such as `.env`), so the app starts there as it does for you. The worktree is removed when the run's last ticket is done. Two runs that both set `app` will fight over its port.
 
 ## Pull requests
 
