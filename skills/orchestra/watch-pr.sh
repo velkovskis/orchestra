@@ -6,10 +6,14 @@
 #   ci-failed <check names, comma separated>
 #   conflict
 #   error <reason>   (jq missing, or gh failing 5 polls in a row: expired auth, no network)
-# Usage: watch-pr.sh <pr-number> [poll-seconds]
+# Usage: watch-pr.sh <pr-number> [poll-seconds] [handled-reviews-file]
+# Reviews whose id is in the handled file (one per line) are not news. The coordinator appends
+# an id once it has dealt with that review, so a review left while the session was down
+# (usage limit, closed terminal) is still reported after a restart.
 # ponytail: polling, not webhooks; up to one interval of delay.
 set -u
 pr="$1"; every="${2:-60}"
+handled="${3:-$(git rev-parse --git-common-dir)/orchestra/pr-$pr-reviews}"
 
 command -v jq >/dev/null || { echo "error jq is not installed"; exit 1; }
 errf=$(mktemp); trap 'rm -f "$errf"' EXIT
@@ -28,9 +32,7 @@ fetch() {
   return 1
 }
 
-# Reviews already on the PR when we start are not news.
-until fetch; do sleep "$every"; done
-seen=$(jq -r '[.reviews[].id] | join(" ")' <<<"$json")
+seen=$(tr '\n' ' ' 2>/dev/null < "$handled")
 
 while true; do
   if fetch; then
