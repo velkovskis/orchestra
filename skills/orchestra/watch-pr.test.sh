@@ -14,9 +14,11 @@ closed='{"state":"CLOSED","reviews":[],"statusCheckRollup":[]}'
 unknown='{"state":"OPEN","mergeable":"UNKNOWN","reviews":[],"statusCheckRollup":[]}'
 conflict='{"state":"OPEN","mergeable":"CONFLICTING","reviews":[],"statusCheckRollup":[]}'
 
-# $1.. = responses in order; the last one repeats.
+# $1.. = responses in order; the last one repeats. Review R1 counts as handled unless $handled says otherwise.
+handled=R1
 run() {
   printf '%s\n' "$@" > "$tmp/responses"; echo 0 > "$tmp/n"
+  printf '%s\n' $handled > "$tmp/handled"
   cat > "$tmp/gh" <<EOF
 #!/usr/bin/env bash
 n=\$(cat "$tmp/n"); echo \$((n+1)) > "$tmp/n"
@@ -27,7 +29,7 @@ if [ "\$r" = FAIL ]; then echo "HTTP 401: Bad credentials" >&2; exit 1; fi
 echo "\$r"
 EOF
   chmod +x "$tmp/gh"
-  PATH="$tmp:$PATH" perl -e 'alarm 3; exec @ARGV' bash "$here/watch-pr.sh" 7 0
+  PATH="$tmp:$PATH" perl -e 'alarm 3; exec @ARGV' bash "$here/watch-pr.sh" 7 0 "$tmp/handled"
 }
 
 fail=0
@@ -35,7 +37,10 @@ check() { if [ "$1" == "$2" ]; then echo "ok   $3"; else echo "FAIL $3: got '$1'
 
 check "$(run "$open" "$open" "$merged")" "merged" "merged after waiting"
 check "$(run "$open" "$closed")" "closed" "closed without merge"
-check "$(run "$open" "$open" "$review")" "review c COLLABORATOR R3" "new review, old one ignored"
+check "$(run "$open" "$open" "$review")" "review c COLLABORATOR R3" "new review, handled one ignored"
+handled=""
+check "$(run "$open" "$merged")" "review a OWNER R1" "unhandled review from before a restart is reported"
+handled=R1
 check "$(run "$open" "$approved" "$merged")" "merged" "bare approval is not an event"
 check "$(run "$open" "$failed")" "ci-failed build,lint" "failed checks named"
 check "$(run "$open" "$unknown" "$conflict")" "conflict" "conflict with base, unknown ignored"

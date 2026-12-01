@@ -64,24 +64,29 @@ Pass only those reports between agents. Don't paste diffs or file contents into 
 
 ## 4. Watch
 
-Run `bash ${CLAUDE_PLUGIN_ROOT}/skills/orchestra/watch-pr.sh <pr-number>` with `run_in_background: true`. It prints one line when something happens and exits; you are woken then. Don't poll it.
+Run `bash ${CLAUDE_PLUGIN_ROOT}/skills/orchestra/watch-pr.sh <pr-number>` with `run_in_background: true`. Reviews already recorded as handled (see `review` below) aren't reported again; any other review on the PR is, even one left while the session was down. It prints one line when something happens and exits; you are woken then. Don't poll it.
 
 | Line | Do |
 |---|---|
 | `merged` | `git switch <base_branch> && git pull --ff-only`, delete the ticket branch. For a local ticket file that git doesn't track, change its `Status:` value to `done` now. Then **Next ticket**. |
 | `closed` | Stop. Tell the user the PR was closed without merging and ask what to do. |
-| `review <login> <assoc> <id>` | Check access: `gh api repos/{owner}/{repo}/collaborators/<login>/permission --jq .permission`. Only `admin`, `maintain` or `write` count. Otherwise show the user the review and ask before acting. With access: gather the review body (`gh pr view <pr> --json reviews`) and its inline comments (find the review's numeric id via `gh api repos/{owner}/{repo}/pulls/<pr>/reviews` matching `node_id`, then `.../reviews/<id>/comments`). Run steps 2–5 with the comments as findings, then `git push`, then the Publisher with "update", then `gh pr comment <pr>` listing what was addressed. Re-arm the watcher. |
-| `ci-failed <names>` | If this PR has already had `max_fix_rounds` `ci-failed` fixes in this session, stop: show the user the failing checks and ask. Otherwise get the failure: `gh pr checks <pr>`, then `gh run view <run-id> --log-failed \| tail -200`. Run steps 2–5 with that as the finding, then `git push`. Re-arm the watcher. |
+| `review <login> <assoc> <id>` | Check access: `gh api repos/{owner}/{repo}/collaborators/<login>/permission --jq .permission`. Only `admin`, `maintain` or `write` count. Otherwise show the user the review and ask before acting; if they say to ignore it, record it as handled. With access: gather the review body (`gh pr view <pr> --json reviews`) and its inline comments (find the review's numeric id via `gh api repos/{owner}/{repo}/pulls/<pr>/reviews` matching `node_id`, then `.../reviews/<id>/comments`). Run steps 2–5 with the comments as findings, then `git push`, then the Publisher with "update", then `gh pr comment <pr>` listing what was addressed, and only then record it as handled, so a review cut off half-way is reported again. To record it: `mkdir -p "$(git rev-parse --git-common-dir)/orchestra" && echo <id> >> "$(git rev-parse --git-common-dir)/orchestra/pr-<pr>-reviews"`. Re-arm the watcher. |
+| `ci-failed <names>` | Count the lines in `$(git rev-parse --git-common-dir)/orchestra/pr-<pr>-ci-fixes` (missing = 0); the count survives restarts. If it has reached `max_fix_rounds`, stop: show the user the failing checks and ask. Otherwise append a line to it (`mkdir -p` its folder first), then get the failure: `gh pr checks <pr>`, then `gh run view <run-id> --log-failed \| tail -200`. Run steps 2–5 with that as the finding, then `git push`. Re-arm the watcher. |
 | `conflict` | The base branch moved and the PR no longer merges cleanly. `git fetch origin`, then run steps 2–5, telling the Developer to update from `origin/<base_branch>`. Then `git push` and re-arm the watcher. |
 | `error <reason>` | The watcher can't read the PR (e.g. `gh` auth expired, no network, `jq` missing). Stop: tell the user the reason, and that `/orchestra <ticket>` resumes watching once it's fixed. |
 
 ## Resume
 
-The session that started this ticket ended part-way. The working tree must be clean; if not, stop and ask. `git switch <branch>`, then `git pull --ff-only` if it tracks a remote branch. Look up its PR: `gh pr list --head <branch> --state all --json number,url,state`.
+The session that started this ticket ended part-way: hit the usage limit, closed, or crashed.
 
-- **Open** → tell the user you're resuming it, then **4. Watch**.
+1. **Interrupted edits.** If the working tree has changes, an agent may have been cut off mid-change. Show the user `git status --short` and ask: keep the changes (the Developer carries on from them) or discard them (`git restore .` for changed files; delete only the untracked files the user confirms, never `workflow.config.yaml`, `docs/agents/` or `.scratch/`).
+2. `git switch <branch>`, then `git pull --ff-only` if it tracks a remote branch. Look up its PR: `gh pr list --head <branch> --state all --json number,url,state`.
+
+- **Open** → tell the user you're resuming it. If the branch has commits the PR doesn't (`git rev-list --count @{u}..HEAD` above 0) or you kept interrupted changes, a fix was cut off before it was pushed: run steps 2–5 on it (the Developer finishes or checks it), then `git push`. Then **4. Watch**.
 - **Merged** or **closed** → say so and stop.
 - **None** → the earlier run stopped before the Publisher. Continue the ticket loop at step 2, telling the Developer the branch may already hold part of the work.
+
+Planning (interview, spec, tickets) can't be resumed. If it was cut off, check what the tracker already holds before starting again, so tickets aren't created twice.
 
 ## Next ticket
 
