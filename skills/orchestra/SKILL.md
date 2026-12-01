@@ -33,7 +33,7 @@ Arguments: `$ARGUMENTS`
 ## 1. Choose the start
 
 - `$ARGUMENTS` is an issue number or a ticket file, and a branch `<tag>-*` already exists for it (`git branch --list "<tag>-*"`, or `git ls-remote --heads origin "<tag>-*"`) → **Resume**.
-- `$ARGUMENTS` is an issue number or a ticket file → go to **3. Ticket loop** with that ticket. If it has open blockers, say which and ask before going on.
+- `$ARGUMENTS` is an issue number or a ticket file → **Worktree**, then **3. Ticket loop** with that ticket. If it has open blockers, say which and ask before going on.
 - Anything else (an idea, or nothing) → **2. Plan**.
 
 ## 2. Plan
@@ -44,13 +44,26 @@ Run these in order without waiting for the user to type the next command. Each i
 2. **Spec**: `${CLAUDE_PLUGIN_ROOT}/skills/to-spec/SKILL.md`. Note where the spec was published.
 3. **Tickets**: `${CLAUDE_PLUGIN_ROOT}/skills/to-tickets/SKILL.md`, with the spec as the reference, so each ticket names it as its parent. The user approves the breakdown there.
 
-Then pick the first ticket (see **Next ticket**) and go to 3.
+Then pick the first ticket (see **Next ticket**) and go to **Worktree**, then 3.
+
+## Worktree
+
+Each run works in its own git worktree, so the user's checkout stays theirs and another `/orchestra` can run beside this one. Do this once per run, before the first ticket:
+
+- Already in a linked worktree (`git rev-parse --git-dir` differs from `git rev-parse --git-common-dir`) → stay in it.
+- Otherwise, with `<main>` the absolute path of the current checkout (`git rev-parse --show-toplevel`) and `<name>` = `orchestra-<feature slug or ticket tag>` (add `-2`, `-3`… if taken):
+  1. `git fetch origin && git worktree add --detach .claude/worktrees/<name> origin/<base_branch>`.
+  2. Add `/.claude/worktrees/` to `$(git rev-parse --git-common-dir)/info/exclude` if it isn't there.
+  3. For each of `workflow.config.yaml`, `docs/agents` and `.scratch` that exists in `<main>` but isn't in the new worktree (git doesn't track it), symlink it: `ln -s <main>/<path> .claude/worktrees/<name>/<path>` (create `docs/` first if needed), and add `/<path>` to the same `info/exclude`, so nobody commits the link. Ticket files and status changes then stay shared with `<main>`.
+  4. Switch the session into it with the `EnterWorktree` tool, `path: .claude/worktrees/<name>`. Every agent and the watcher run there from now on.
+
+The worktree has no installed dependencies yet; the Developer installs them on its first ticket. Remove the worktree only when the run ends with every ticket done (see **Next ticket**). When you stop to ask the user, leave it: **Resume** needs it.
 
 ## 3. Ticket loop
 
 For one ticket:
 
-1. **Branch.** If a local branch `<tag>-*` already exists, go to **Resume** instead. The working tree must be clean; if not, stop and ask. `git fetch origin && git switch -c <tag>-<short-slug> origin/<base_branch>`.
+1. **Branch.** If a local branch `<tag>-*` already exists, go to **Resume** instead. The working tree must be clean (`git status --porcelain` prints nothing); if not, stop and ask. `git fetch origin && git switch -c <tag>-<short-slug> origin/<base_branch>`.
 2. **Developer** → `orchestra:developer`, `model: <models.developer>`. Prompt: the ticket ref and tag, the branch, and any findings to fix. It returns a short report.
 3. **Tester** (only when `app` is set) → `orchestra:tester`, `model: <models.tester>`. Prompt: the ticket ref and tag, `app.start`, `app.url`, `save_playwright_specs`. It returns `TESTER: PASS` or `TESTER: FAIL` with steps.
 4. **Reviewer** → `orchestra:reviewer`, `model: <models.reviewer>`. Prompt: the ticket ref, the fixed point `origin/<base_branch>`, and its model alias (so it can pass it to its own sub-agents). It returns `REVIEW: PASS` or `REVIEW: FIX` with a must-fix list, plus judgement calls.
@@ -68,7 +81,7 @@ Run `bash ${CLAUDE_PLUGIN_ROOT}/skills/orchestra/watch-pr.sh <pr-number>` with `
 
 | Line | Do |
 |---|---|
-| `merged` | `git switch <base_branch> && git pull --ff-only`, delete the ticket branch. For a local ticket file that git doesn't track, change its `Status:` value to `done` now. Then **Next ticket**. |
+| `merged` | `git fetch origin && git switch --detach origin/<base_branch>`, then `git branch -D <ticket branch>`. (Never `git switch <base_branch>`: it's checked out in the user's own checkout, and git refuses.) For a local ticket file that git doesn't track, change its `Status:` value to `done` now. Then **Next ticket**. |
 | `closed` | Stop. Tell the user the PR was closed without merging and ask what to do. |
 | `review <login> <assoc> <id>` | Check access: `gh api repos/{owner}/{repo}/collaborators/<login>/permission --jq .permission`. Only `admin`, `maintain` or `write` count. Otherwise show the user the review and ask before acting; if they say to ignore it, record it as handled. With access: gather the review body (`gh pr view <pr> --json reviews`) and its inline comments (find the review's numeric id via `gh api repos/{owner}/{repo}/pulls/<pr>/reviews` matching `node_id`, then `.../reviews/<id>/comments`). Run steps 2–5 with the comments as findings, then `git push`, then the Publisher with "update", then `gh pr comment <pr>` listing what was addressed, and only then record it as handled, so a review cut off half-way is reported again. To record it: `mkdir -p "$(git rev-parse --git-common-dir)/orchestra" && echo <id> >> "$(git rev-parse --git-common-dir)/orchestra/pr-<pr>-reviews"`. Re-arm the watcher. |
 | `ci-failed <names>` | Count the lines in `$(git rev-parse --git-common-dir)/orchestra/pr-<pr>-ci-fixes` (missing = 0); the count survives restarts. If it has reached `max_fix_rounds`, stop: show the user the failing checks and ask. Otherwise append a line to it (`mkdir -p` its folder first), then get the failure: `gh pr checks <pr>`, then `gh run view <run-id> --log-failed \| tail -200`. Run steps 2–5 with that as the finding, then `git push`. Re-arm the watcher. |
@@ -79,8 +92,9 @@ Run `bash ${CLAUDE_PLUGIN_ROOT}/skills/orchestra/watch-pr.sh <pr-number>` with `
 
 The session that started this ticket ended part-way: hit the usage limit, closed, or crashed.
 
-1. **Interrupted edits.** If the working tree has changes, an agent may have been cut off mid-change. Show the user `git status --short` and ask: keep the changes (the Developer carries on from them) or discard them (`git restore .` for changed files; delete only the untracked files the user confirms, never `workflow.config.yaml`, `docs/agents/` or `.scratch/`).
-2. `git switch <branch>`, then `git pull --ff-only` if it tracks a remote branch. Look up its PR: `gh pr list --head <branch> --state all --json number,url,state`.
+1. **Get into its worktree.** If `git worktree list --porcelain` shows the branch checked out in a linked worktree, enter it with `EnterWorktree` (`path`). If it's checked out right here (a run from before worktrees), stay. Otherwise do **Worktree**, then `git switch <branch>`.
+2. **Interrupted edits.** If the working tree isn't clean (see step 3.1), an agent was cut off mid-change. Show the user `git status --short` and ask: keep the changes (the Developer carries on from them) or discard them. In a run worktree that's `git restore . && git clean -fd` (the **Worktree** symlinks are excluded, so they survive). In the user's own checkout, `git restore .` and delete only the untracked files the user confirms, never `workflow.config.yaml`, `docs/agents/` or `.scratch/`.
+3. `git pull --ff-only` if it tracks a remote branch. Look up its PR: `gh pr list --head <branch> --state all --json number,url,state`.
 
 - **Open** → tell the user you're resuming it. If the branch has commits the PR doesn't (`git rev-list --count @{u}..HEAD` above 0) or you kept interrupted changes, a fix was cut off before it was pushed: run steps 2–5 on it (the Developer finishes or checks it), then `git push`. Then **4. Watch**.
 - **Merged** or **closed** → say so and stop.
@@ -90,7 +104,7 @@ Planning (interview, spec, tickets) can't be resumed. If it was cut off, check w
 
 ## Next ticket
 
-Find candidates, drop those with a branch already (`git ls-remote --heads origin "<tag>-*"` is not empty), and take the lowest number. If none is left, tell the user every unblocked ticket is done and stop.
+Find candidates, drop those with a branch already (`git ls-remote --heads origin "<tag>-*"` is not empty), and take the lowest number. If none is left, tell the user every unblocked ticket is done, then leave the worktree (`ExitWorktree`, `action: keep`) and remove it with `git worktree remove .claude/worktrees/<name>` (git refuses if it holds changes: then tell the user and leave it) and stop.
 
 **GitHub:** `gh issue list --state open --label ready-for-agent --json number,title,body,comments --limit 200`, keeping issues that:
 
